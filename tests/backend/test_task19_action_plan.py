@@ -1,5 +1,6 @@
 """Task 19 real API/contract/RAG integration using controlled synthetic disputes."""
 from copy import deepcopy
+from datetime import datetime, timedelta
 import json
 
 import pytest
@@ -71,6 +72,21 @@ def test_one_question_and_revision_then_preparation(client):
     data = response.get_json()
     assert data["revision"] != prior_revision
     assert data["question"] is None or data["question"]["field"] == "consumer_context"
+
+
+def test_confirmed_plan_stays_ready_without_source_renewal(client):
+    ctx = context("rental_deposit", "pass_related_exit", "seek_refund", {
+        "dispute_with": "landlord", "premises_type": "private_residential",
+        "pass_event": "cancelled", "lease_ended": False, "break_clause_present": "unknown",
+    })
+    req, res = submit(client, ctx)
+    original = res.get_json()
+    assert original["state"] == "READY"
+    reviewed = max(datetime.fromisoformat(row["reviewed_at"]) for row in original["plan"]["evidence"])
+    later = process_action_plan(req, now=reviewed + timedelta(days=3650))
+    validate_action_plan(later, request=req)
+    assert later["state"] == "READY"
+    assert later["plan"] == original["plan"]
 
 
 def test_restaurant_verified_complaint_contact(client):

@@ -544,6 +544,13 @@
       result.replaceChildren();result.hidden=false;stage="ready";host.dataset.flowStage="results";
       const p=data.plan,sources=data.verifiedSources,contacts=data.verifiedContacts;
       const reviewed=data.reviewedDisplay?.plan;
+      const reviewDates=[...new Set(p.evidence.map(e=>e.reviewed_at.slice(0,10)))].sort();
+      function sourceNotice(){
+        const note=add("p",undefined,"task23-unofficial task21-source-dates");
+        note.append(add("span","Sources reviewed"),doc.createTextNode(" "+reviewDates.join(", ")+" · "),
+          add("span","Check the official sites for current requirements and contact details."));
+        return note;
+      }
       const claimText=new Map();
       if(reviewed)for(const item of [...reviewed.checklist,...reviewed.details.flatMap(group=>group.items)])
         claimText.set(item.id,item.text);
@@ -565,6 +572,7 @@
       const title=add("h3",p.headline,undefined,reviewed?.headline??null);title.id="task21-result-heading";result.appendChild(title);
       result.appendChild(add("p",p.assessment.text,"task20-situation",reviewed?.assessment.text??null));
       result.appendChild(add("p","An official help or preparation option is available; this does not decide legal eligibility or guarantee a result.","task15-notice"));
+      result.appendChild(sourceNotice());
       appendReviewedNotice(result,data.reviewedDisclaimer);
       const two=add("div",undefined,"task20-first-grid"),left=add("div",undefined,"task20-first-left"),right=add("aside",undefined,"task20-first-right");
       const primary=add("section",undefined,"task20-primary");primary.appendChild(add("span","YOUR NEXT STEP","task20-label"));
@@ -718,6 +726,7 @@
           processSection.appendChild(add("p","Checking a step only records your review in this tab. No complaint is filed or marked complete.","task23-limit"));
           body.appendChild(processSection);
         }else if(part==="contacts"){
+          body.appendChild(sourceNotice());
           if(!contacts.size)body.appendChild(add("p","No currently verified contact is available for this route."));
           for(const c of contacts.values()){
             const translated=reviewed?.contacts.find(row=>row.id===c.id);

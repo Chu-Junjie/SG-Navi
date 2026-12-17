@@ -210,12 +210,16 @@ try{
    response=await lastResponse();assert.equal(response.state,"READY");
    trace.states.push("READY");
    assert.ok(response.plan?.evidence?.length);
+   const dates=[...new Set(response.plan.evidence.map(e=>e.reviewed_at.slice(0,10)))];
+   const notice=await evaluate("document.querySelector('#task21-result .task21-source-dates').innerText");
+   assert.ok(notice.includes("Sources reviewed")&&dates.every(date=>notice.includes(date)));
    assert.ok(await evaluate("!!document.querySelector('.task20-first-grid')"));
    await screenshot(scenario.name,1440);await screenshot(scenario.name,390);
    if(extended)await layoutMatrix(scenario.name,true);
    await command("Emulation.setDeviceMetricsOverride",{width:320,height:850,deviceScaleFactor:1,mobile:true});
    assert.ok(await evaluate("document.documentElement.scrollWidth<=document.documentElement.clientWidth+1"));
    await click(".task20-first-right button","Official contacts");
+   assert.equal(await evaluate("document.querySelector('#task21-overlay .task21-source-dates').innerText"),notice);
    assert.ok(await evaluate("!document.getElementById('task21-overlay').hidden"));
    await click("#task21-overlay button","Continue to next step");
    // Contact-backed actions are external links; preparation-only actions open a dialog.
