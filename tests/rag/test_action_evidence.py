@@ -7,8 +7,9 @@ from datetime import datetime, timedelta
 import pytest
 
 from rag.action_evidence import (
-    DIRECTORY, ActionEvidenceUnavailable, load_action_package, select_action_plan,
+    DIRECTORY, MAX_SOURCE_AGE, ActionEvidenceUnavailable, load_action_package, select_action_plan,
 )
+from rag.freshness_report import action_review_window
 from rag.repository import EvidenceRepository
 
 
@@ -176,3 +177,29 @@ def test_package_accepts_windows_checkout_and_rejects_changed_bytes(review, tmp_
     (tmp_path / "package.json").write_bytes(original + b" ")
     with pytest.raises(ActionEvidenceUnavailable, match="digest"):
         select(RESTAURANT, review, directory=tmp_path)
+
+
+def test_action_review_register_matches_the_served_evidence():
+    package, digest, records, _ = load_action_package()
+    register = json.loads((DIRECTORY / "source-checks.json").read_text(encoding="utf-8"))
+    assert register["action_package_sha256"] == digest
+    assert register["reviewed_at"] == package["reviewed_at"]
+    for row in records.values():
+        evidence = row["evidence"]
+        capture = register["capture_results"][evidence["source_id"]]
+        assert capture["url"] == evidence["url"]
+        assert capture["retrieved_at"] == evidence["captured_at"]
+        assert capture["content_sha256"] == evidence["source_sha256"]
+        assert capture["error"] is None
+
+
+def test_weekly_report_warns_before_expiry_without_extending_the_window(review):
+    package, _, now = review
+    first = min(datetime.fromisoformat(row["evidence"]["captured_at"])
+                for row in package["records"]) + MAX_SOURCE_AGE
+    assert not action_review_window(now)["review_required"]
+    assert action_review_window(first - timedelta(days=14))["review_required"]
+    assert not action_review_window(first - timedelta(days=14, seconds=1))["review_required"]
+    assert action_review_window(now + MAX_SOURCE_AGE)["review_required"]
+    with pytest.raises(ActionEvidenceUnavailable, match="stale"):
+        select(RESTAURANT, review, now=now + MAX_SOURCE_AGE + timedelta(seconds=1))

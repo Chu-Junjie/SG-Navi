@@ -138,6 +138,8 @@
     "We could not safely show the next question.":"暂时无法安全显示下一项问题。",
     "Service temporarily unavailable":"服务暂时不可用",
     "More information is needed":"还需要更多信息",
+    "We couldn't verify the sources":"暂时无法核验资料来源",
+    "Your answers are still here. No extra details are needed. Please try again later.":"你填写的内容还在，无需补充信息。请稍后重试。",
     "Check again":"重新核对",
     "An official help or preparation option is available; this does not decide legal eligibility or guarantee a result.":"以下仅为官方信息查询及准备建议，不代表法律资格判定，也不保证结果。",
     "YOUR NEXT STEP":"建议的下一步",

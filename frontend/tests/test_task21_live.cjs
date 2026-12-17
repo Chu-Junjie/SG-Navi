@@ -213,3 +213,37 @@ test("disabled, 404, 503 and network errors use the unchanged English request",a
   assert.equal(JSON.parse(requests[0][1]).description,nodes.get("problem-text").value);
  }
 });
+
+test("an unverified source is not a request for more details in either language",async()=>{
+ const locale=require("../js/task23-locale.js");
+ class Element extends EventTarget {
+  dataset={}; children=[];
+  setAttribute(){} removeAttribute(){} focus(){}
+  append(...nodes){this.children.push(...nodes);}
+  appendChild(node){this.append(node);}
+  replaceChildren(){this.children=[];}
+ }
+ const nodes=new Map(["problem-intake","problem-form","problem-text","problem-submit","problem-validation"]
+   .map(id=>[id,new Element()]));
+ nodes.get("problem-text").value="Synthetic description";
+ const doc=Object.assign(new EventTarget(),{body:new Element(),getElementById:id=>nodes.get(id),
+   createElement:()=>new Element(),querySelectorAll:()=>[]});
+ let reason;
+ const client=ui.init(doc,{SGNaviLocale:locale,SGNaviApiConfig:{resolve:()=>"/api/action-plan"},
+   crypto:{randomUUID:()=>"12345678"},
+   fetch:async()=>Response.json({action_plan_version:"1.0",request_id:"req-12345678",
+     state:"LIMITED",reason,message:"Test response",context:null,revision:null,question:null,plan:null})});
+ const result=nodes.get("problem-intake").children.find(node=>node.id==="task21-result");
+ try{
+  for(const lang of ["en","zh"]){
+   locale.setLanguage(lang);
+   reason="source_unverified";
+   await client.interpret();
+   assert.equal(result.children[0].textContent,lang==="en"?"We couldn't verify the sources":"暂时无法核验资料来源");
+   assert.match(result.children[2].textContent,/No extra details|无需补充信息/);
+   reason="insufficient_facts";
+   await client.interpret();
+   assert.equal(result.children[0].textContent,lang==="en"?"More information is needed":"还需要更多信息");
+  }
+ }finally{locale.setLanguage("en");}
+});
