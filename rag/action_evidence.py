@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 from jsonschema import ValidationError
@@ -11,7 +11,6 @@ from rag.repository import EvidenceRepository, RepositoryError
 from shared.validate_action_plan import context_revision, validate_plan
 
 DIRECTORY = Path(__file__).with_name("action_evidence")
-MAX_SOURCE_AGE = timedelta(days=30)
 
 
 class ActionEvidenceUnavailable(ValueError):
@@ -137,9 +136,11 @@ def select_action_plan(context, *, expected_version, repository=None,
             guards = set(records[record["id"]]["legacy_guards"])
             if not guards <= bundle["sources"].keys() or guards & blocked:
                 raise ActionEvidenceUnavailable("A required source is unavailable")
-            captured = datetime.fromisoformat(record["captured_at"])
-            if not timedelta(0) <= current - captured <= MAX_SOURCE_AGE:
-                raise ActionEvidenceUnavailable("A required source capture is stale")
+            # validate_plan already checks capture <= review. Age alone never
+            # withdraws a reviewed snapshot, but a future review is invalid.
+            reviewed = datetime.fromisoformat(record["reviewed_at"])
+            if reviewed.tzinfo is None or reviewed > current:
+                raise ActionEvidenceUnavailable("Invalid source review time")
         latest, latest_blocked = repo.snapshot()
         if latest != bundle or latest_blocked != blocked or _read(directory)[1] != digest:
             raise ActionEvidenceUnavailable("Source or review state changed during selection")

@@ -17,6 +17,8 @@ Trying to get your rental deposit back or resolve a purchase dispute in Singapor
 
 SG Navi is a student project for finding information and preparing your next step. Use the linked organisations to confirm eligibility and submit any formal complaint or claim. Please try it with made-up details and leave out names, contact details, and private documents.
 
+Results and official contacts show when the sources were checked. Guidance stays available without periodic renewal. Official requirements and contact details can change, so check the linked sites before acting.
+
 ## How SG Navi works
 
 The frontend uses HTML, CSS, and JavaScript on GitHub Pages. The browser sends your description and confirmed answers to a Flask API running with Gunicorn on Render. The API uses reviewed sources and templates to build the guidance. Neon PostgreSQL stores source-review state, including flags for sources that need to be checked again.

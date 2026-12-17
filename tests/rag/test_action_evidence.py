@@ -7,9 +7,8 @@ from datetime import datetime, timedelta
 import pytest
 
 from rag.action_evidence import (
-    DIRECTORY, MAX_SOURCE_AGE, ActionEvidenceUnavailable, load_action_package, select_action_plan,
+    DIRECTORY, ActionEvidenceUnavailable, load_action_package, select_action_plan,
 )
-from rag.freshness_report import action_review_window
 from rag.repository import EvidenceRepository
 
 
@@ -121,14 +120,14 @@ def test_agent_conduct_and_signed_agreement_have_distinct_destinations(review):
     assert select(conduct, review) is None
 
 
-def test_source_version_age_and_quarantine_fail_closed(review):
+def test_source_version_future_review_and_quarantine_fail_closed(review):
     with pytest.raises(ActionEvidenceUnavailable, match="version"):
         select(RESTAURANT, review, expected_version="wrong")
-    with pytest.raises(ActionEvidenceUnavailable, match="stale"):
-        select(RESTAURANT, review, now=review[2] + timedelta(days=31))
+    with pytest.raises(ActionEvidenceUnavailable, match="review time"):
+        select(RESTAURANT, review, now=review[2] - timedelta(seconds=1))
     review[1].quarantine_source("case-complaint", actor="Synthetic test", reason="Test source boundary")
     with pytest.raises(ActionEvidenceUnavailable, match="required source"):
-        select(RESTAURANT, review)
+        select(RESTAURANT, review, now=review[2] + timedelta(days=3650))
 
 
 def test_missing_state_change_rejects_inflight_result(review):
@@ -193,13 +192,9 @@ def test_action_review_register_matches_the_served_evidence():
         assert capture["error"] is None
 
 
-def test_weekly_report_warns_before_expiry_without_extending_the_window(review):
-    package, _, now = review
-    first = min(datetime.fromisoformat(row["evidence"]["captured_at"])
-                for row in package["records"]) + MAX_SOURCE_AGE
-    assert not action_review_window(now)["review_required"]
-    assert action_review_window(first - timedelta(days=14))["review_required"]
-    assert not action_review_window(first - timedelta(days=14, seconds=1))["review_required"]
-    assert action_review_window(now + MAX_SOURCE_AGE)["review_required"]
-    with pytest.raises(ActionEvidenceUnavailable, match="stale"):
-        select(RESTAURANT, review, now=now + MAX_SOURCE_AGE + timedelta(seconds=1))
+@pytest.mark.parametrize("context", [RESTAURANT, RENTAL])
+@pytest.mark.parametrize("days", [31, 3650, 36500])
+def test_reviewed_plan_and_original_timestamps_survive_without_renewal(review, context, days):
+    original = select(context, review)
+    assert original["evidence"]
+    assert select(context, review, now=review[2] + timedelta(days=days)) == original

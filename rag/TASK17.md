@@ -8,9 +8,13 @@ Both homepage examples reached `LIMITED / source_unverified` once the November c
 
 The [capture register](action_evidence/source-checks.json) distinguishes direct HTTPS captures from normalized public reader text. Direct access returned 403 for several hosts. For CCS and CEA, including the tenancy PDF, the check used the corresponding public reader extracts. The statutory check was limited to the existing excerpts and indexed text. Historical edition dates remain unchanged. No full-text SSO capture or new legal determination is claimed.
 
-The weekly read-only audit now checks the action package in addition to the original knowledge base. Run `python -m rag.freshness_report --output instance/source-freshness-report.json` to check both. The `action_review` section lists records due within 14 days, expired records and future dates. A non-empty list fails the audit. Runtime selection still enforces the 30-day limit and source quarantine independently.
+## Availability and source changes
 
-To renew, recheck each affected official page, excerpt in context and authorized contact. Record the actual capture method, digest and times in the register and package. Recompute the LF-normalized package SHA-256 in both the register and `package.sha256`. Run the RAG and backend tests and try both homepage examples. If action wording or meaning changes, review the affected profiles, issue a new action content version and obtain fresh translation approval. Never extend a deadline by changing dates alone.
+Action plans remain available without periodic renewal. The date of a review records when someone checked the sources. Elapsed time alone cannot disable the plan. Results and the contacts dialog show the original review dates and ask users to confirm current requirements and contacts on official sites.
+
+The separate read-only check (`python -m rag.freshness_report --output instance/source-freshness-report.json`) detects changes to the original knowledge base. It cannot renew or disable an action plan.
+
+When a source changes, recheck each affected official page, excerpt in context and authorized contact. Record the actual capture method, digest and times in the register and package. Recompute the LF-normalized package SHA-256 in both the register and `package.sha256`. Run the RAG and backend tests and try both homepage examples. If action wording or meaning changes, review the affected profiles, issue a new action content version and obtain fresh translation approval. Only record dates of actual checks.
 
 ## Original source review on 7 November 2026
 
@@ -51,6 +55,6 @@ plan = select_action_plan(
 )
 ```
 
-The caller supplies a confirmed Task 16 context and renders the returned plan or asks a relevant question when no profile fits. It handles `ActionEvidenceUnavailable` as a source-limited response. The package validates exact contact authorization, case association, claim references, digests and draft slots. Selection checks the LF-normalized package digest, canonical version, relevant source quarantine and a 30-day age bound. It re-reads the package and canonical source state before returning. The snapshot timestamp remains visible in the evidence. The first approved profile with matching case, goal and typed facts supplies the action. Missing and explicitly unknown facts remain distinct.
+The caller supplies a confirmed Task 16 context and renders the returned plan or asks a relevant question when no profile fits. It handles `ActionEvidenceUnavailable` as a source-limited response. The package validates exact contact authorization, case association, claim references, digests and draft slots. Selection checks the LF-normalized package digest, canonical version, relevant source quarantine and the order of capture and review timestamps. Future reviews are rejected. It re-reads the package and canonical source state before returning. The snapshot timestamp remains visible in the evidence. The first approved profile with matching case, goal and typed facts supplies the action. Missing and explicitly unknown facts remain distinct.
 
 The runtime reads the existing canonical source state for family quarantine. New evidence IDs are guarded by their related CASE, Courts or CEA source IDs. For a detected change in a new publication, the operator can quarantine the affected family or withdraw the package version, then recapture, review and publish a new version. A live source audit and review are required when replacing the snapshot. Task 19 owns the actual service and Task 21 owns displaying these fields. The existing local server command is `python -m flask --app integration.app run --host 127.0.0.1 --port 5000`.
