@@ -2,6 +2,7 @@
 // node integration/browser_check.mjs [base-url] [browser-executable]
 // Uses a real page and HTTP service; never intercepts or supplies API responses.
 import assert from 'node:assert/strict';
+import {readDebuggerAddress} from './browser_address.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
@@ -83,8 +84,8 @@ try {
   // This only extends browser startup; assertions/real API outcomes remain strict.
   for (let i = 0; i < 400; i++) {
     if (launchError) throw launchError;
-    try {address = (await fs.readFile(path.join(profile, 'DevToolsActivePort'), 'utf8')).trim().split(/\r?\n/); break;} catch {}
-    if (browser.exitCode !== null && browser.exitCode !== 0) throw Error('Browser launch failed: ' + browserLog);
+    address = await readDebuggerAddress(profile, browser);
+    if (address) break;
     await delay(100);
   }
   assert.ok(address, 'Browser DevTools endpoint not available: ' + browserLog);
