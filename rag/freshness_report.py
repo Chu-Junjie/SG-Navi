@@ -4,10 +4,11 @@ from __future__ import annotations
 import argparse
 import json
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.error import HTTPError
 
+from rag.action_evidence import MAX_SOURCE_AGE, load_action_package
 from rag.import_knowledge_base import (
     DEFAULT_KB, current_reviews, load_knowledge_base, official_url
 )
@@ -104,6 +105,21 @@ def run(directory=DEFAULT_KB, *, fetch=capture):
     }
 
 
+def action_review_window(now):
+    """Warn on the weekly audit before an action source expires in production."""
+    _, digest, records, _ = load_action_package()
+    captured = {key: datetime.fromisoformat(row["evidence"]["captured_at"])
+                for key, row in records.items()}
+    # Two weekly runs should flag the upcoming deadline. Never renew automatically.
+    due = sorted(key for key, when in captured.items()
+                 if when > now or when + MAX_SOURCE_AGE <= now + timedelta(days=14))
+    return {
+        "package_sha256": digest,
+        "first_expiry": (min(captured.values()) + MAX_SOURCE_AGE).isoformat(),
+        "review_required": due,
+    }
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--directory", type=Path, default=DEFAULT_KB)
@@ -112,14 +128,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.output.resolve().is_relative_to(Path(args.directory).resolve()):
         parser.error("Report must not overwrite or be created inside reviewed knowledge_base")
+    window = action_review_window(datetime.now(timezone.utc))
+    if window["review_required"]:
+        print("REVIEW REQUIRED: action evidence expires within 14 days or is invalid.")
+        print("Earliest expiry:", window["first_expiry"], "Records:", ", ".join(window["review_required"]))
     report = run(args.directory)
+    report["action_review"] = window
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for row in report["sources"]:
         print(f"{row['source_id']}: {row['status']}")
     if not report["passed"]:
         print("REVIEW REQUIRED: do not auto-approve or update source hashes")
-    return 0 if report["passed"] else 1
+    return 0 if report["passed"] and not window["review_required"] else 1
 
 
 if __name__ == "__main__":

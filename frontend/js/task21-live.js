@@ -526,12 +526,19 @@
     function showLimited(text,unavailable=false,data){
       reset();stage="limited";result.hidden=false;host.dataset.flowStage="limited";
       message("");get("problem-submit").disabled=false;
-      result.appendChild(add("h3",unavailable?"Service temporarily unavailable":"More information is needed"));
+      const unverified=data?.state==="LIMITED"&&data.reason==="source_unverified";
+      const title=unavailable?"Service temporarily unavailable":
+        unverified?"We couldn't verify the sources":"More information is needed";
+      const heading=add("h3",title);
+      heading.tabIndex=-1;
+      result.appendChild(heading);
       result.appendChild(add("p",text,undefined,data?productCopy(text,data.reviewedDisplay?.message):undefined));
+      if(unverified)result.appendChild(add("p","Your answers are still here. No extra details are needed. Please try again later."));
       appendReviewedNotice(result,data?.reviewedDisclaimer);
       result.appendChild(btn("Check again",()=>{if(context)plan();else interpret();},"intake-primary"));
       result.appendChild(btn("Edit description",()=>{result.hidden=true;win.SGNaviLocale?.syncCoverage?.();input.focus();}));
       win.SGNaviLocale?.syncCoverage?.();
+      heading.focus();
     }
     function showResult(data){
       result.replaceChildren();result.hidden=false;stage="ready";host.dataset.flowStage="results";

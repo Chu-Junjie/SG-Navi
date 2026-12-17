@@ -1,5 +1,6 @@
 // Actual keyboard/DOM -> real HTTP APIs. No API interception or supplied replies.
 import assert from 'node:assert/strict';
+import {readDebuggerAddress} from './browser_address.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
@@ -121,8 +122,8 @@ try{
  let active;
  for(let n=0;n<450;n++){
    if(launchError)throw launchError;
-   try{active=(await fs.readFile(path.join(profile,"DevToolsActivePort"),"utf8")).trim().split(/\r?\n/);break;}catch{}
-   if(browser.exitCode!==null)throw Error(browserLog);
+   active=await readDebuggerAddress(profile,browser);
+   if(active)break;
    await delay(50);
  }
  assert.ok(active,"Chrome debugger unavailable: "+browserLog);

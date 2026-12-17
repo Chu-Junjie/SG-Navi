@@ -2,7 +2,17 @@
 
 The versioned [action package](action_evidence/package.json) delivers 13 reviewed profiles, 18 evidence records and six verified contact actions for [Task 17 #89](https://github.com/Chu-Junjie/SG-Navi/issues/89). Task 19 consumes the package through the [Task 16 contract](../shared/action_plan_contract.json). The package is separate from the historical knowledge base and its disabled rule flags.
 
-## Source review on 7 November 2026
+## Action evidence renewal on 17 December 2026
+
+Both homepage examples reached `LIMITED / source_unverified` once the November captures were older than 30 days. The 17 December review matched every existing excerpt to its source and rechecked all six contact actions, including the CASE portal landing page. No complaint was filed. The package digest and the capture register identify this review revision. The action content version stays fixed because the profiles, wording, quotations, destinations and translation catalog are unchanged.
+
+The [capture register](action_evidence/source-checks.json) distinguishes direct HTTPS captures from normalized public reader text. Direct access returned 403 for several hosts. For CCS and CEA, including the tenancy PDF, the check used the corresponding public reader extracts. The statutory check was limited to the existing excerpts and indexed text. Historical edition dates remain unchanged. No full-text SSO capture or new legal determination is claimed.
+
+The weekly read-only audit now checks the action package in addition to the original knowledge base. Run `python -m rag.freshness_report --output instance/source-freshness-report.json` to check both. The `action_review` section lists records due within 14 days, expired records and future dates. A non-empty list fails the audit. Runtime selection still enforces the 30-day limit and source quarantine independently.
+
+To renew, recheck each affected official page, excerpt in context and authorized contact. Record the actual capture method, digest and times in the register and package. Recompute the LF-normalized package SHA-256 in both the register and `package.sha256`. Run the RAG and backend tests and try both homepage examples. If action wording or meaning changes, review the affected profiles, issue a new action content version and obtain fresh translation approval. Never extend a deadline by changing dates alone.
+
+## Original source review on 7 November 2026
 
 [The capture register](action_evidence/source-checks.json) retains HTTP outcomes, timestamps and digests. The CASE contact page, CASE complaint procedure, CCS consumer FAQ, Singapore Courts pages, CEA procedure pages, MOM Employment Pass page and State Courts judgment were fetched directly. The official CASE complaint destination returned HTTP 200 and contained the complaint form. This was a read-only GET.
 
